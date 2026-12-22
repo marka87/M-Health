@@ -6,7 +6,7 @@ enum class SourceKind(val label: String) {
     FIT("FIT"), GPX("GPX"), TCX("TCX"), BLUETOOTH("Bluetooth"), MANUAL("Manuelle Eingabe")
 }
 
-enum class Access { CHECKING, UNSUPPORTED, INSTALL_OR_UPDATE, NO_ACCESS, GRANTED, ERROR, PLANNED }
+enum class Access { CHECKING, UNSUPPORTED, INSTALL_OR_UPDATE, NO_ACCESS, GRANTED, ERROR, FILE_IMPORT, PLANNED }
 
 data class DataSource(
     val id: String,
@@ -18,7 +18,12 @@ data class DataSource(
 
 fun sources(healthAccess: Access) = SourceKind.entries.map { kind ->
     val supported = kind == SourceKind.HEALTH_CONNECT
-    DataSource(kind.name, kind, kind.label, if (supported) healthAccess else Access.PLANNED, supported)
+    val access = when (kind) {
+        SourceKind.HEALTH_CONNECT -> healthAccess
+        SourceKind.HUAWEI_HEALTH -> Access.FILE_IMPORT
+        else -> Access.PLANNED
+    }
+    DataSource(kind.name, kind, kind.label, access, supported)
 }
 
 data class Provenance(

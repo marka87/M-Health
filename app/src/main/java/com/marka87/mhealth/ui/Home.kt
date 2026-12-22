@@ -164,12 +164,15 @@ private fun Readings(page: Page, state: ScreenState) {
         else -> emptyList()
     }
     if (streams.isEmpty()) Text(page.empty)
-    else Text("Health Connect · Letzte lokale Einträge in Gerätezeit. Schritte pro Intervall, keine Tagessummen.")
+    else Text("Gerätezeit · Schritte pro Intervall. Quellen werden getrennt angezeigt.")
     for (stream in streams) {
-        val records = state.dashboard.recent[stream].orEmpty()
+        val google = state.dashboard.recent[stream].orEmpty()
+        val huawei = state.dashboard.huawei[stream].orEmpty()
+        val limit = if (page == Page.Overview) 1 else 10
+        val records = (google.take(limit) + huawei.take(limit)).sortedByDescending { it.start }
         Text(stream.label, style = MaterialTheme.typography.titleLarge)
         if (records.isEmpty()) Text("Noch keine Einträge importiert")
-        for (row in records.take(if (page == Page.Overview) 1 else 10)) {
+        for (row in records) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val label = when (stream) {

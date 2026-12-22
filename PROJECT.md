@@ -1,6 +1,6 @@
 # M-Health — Project specification
 
-Status: v0.2 read-only import implemented, device verification pending
+Status: v0.2.1 adds manual Huawei Health export import. Device verification pending.
 Target: Native Android, local-first, manufacturer-independent wellness and sports analytics.
 
 ## Vision

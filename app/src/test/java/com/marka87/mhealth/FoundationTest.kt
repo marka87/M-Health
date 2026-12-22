@@ -36,7 +36,8 @@ class FoundationTest {
         assertEquals(9, after.map { it.id }.distinct().size)
         assertEquals(Access.NO_ACCESS, after.single { it.supportsPermissionCheck }.access)
         assertEquals(1, before.zip(after).count { it.first != it.second })
-        assertTrue(after.filterNot { it.supportsPermissionCheck }.all { it.access == Access.PLANNED })
+        assertEquals(Access.FILE_IMPORT, after.single { it.kind == SourceKind.HUAWEI_HEALTH }.access)
+        assertEquals(7, after.count { it.access == Access.PLANNED })
     }
 
     @Test fun demoNeverQueriesRealStorage() = runBlocking {
