@@ -1,6 +1,6 @@
 # Architecture
 
-Status: target architecture; implementation pending.
+Status: v0.1 foundation in one :app module. AppViewModel owns the shared settings, local measurement and permission state. Screen-specific ViewModels can follow when screens have independent data flows.
 
 ## Layers
 - **UI:** Compose screens and reusable components, Navigation, Material 3 themes.

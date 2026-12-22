@@ -1,6 +1,6 @@
 # Data model
 
-Status: initial design contract. Codex may refine names/schema to suit Room and record any changes.
+Room version 1 is exported under app/schemas. Timestamps are epoch milliseconds, measurement offsets are seconds. Source, measurement, activity, recording and bicycle rows use string IDs. Recording links are nullable and non-unique. Live access status is rechecked on resume. Demo examples exist only in the UI.
 
 ## Core entities
 - **DataSource:** internal ID, type (HEALTH_CONNECT, HUAWEI_HEALTH, SAMSUNG_HEALTH, BOSCH_EBIKE, FIT, GPX, TCX, BLUETOOTH, MANUAL), display name, status/capability flags.

@@ -1,6 +1,6 @@
 # Data sources and verified status
 
-**None of the adapters are implemented or verified yet.** The information below is intent, not a compatibility guarantee.
+Health Connect availability and step read permission handling are implemented. Device behavior remains unverified. No provider data is imported. The information below is intent, not a compatibility guarantee.
 
 | Source | Intended path | v0.1 | Notes |
 | --- | --- | --- | --- |
