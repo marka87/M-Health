@@ -1,0 +1,23 @@
+# Architecture
+
+Status: target architecture; implementation pending.
+
+## Layers
+- **UI:** Compose screens and reusable components, Navigation, Material 3 themes.
+- **Presentation:** feature ViewModels expose immutable UI state via StateFlow.
+- **Domain:** source-agnostic activity, recording, measurement and bicycle models.
+- **Data:** Room entities/DAOs, repository implementations, DataStore settings, source adapter interfaces.
+- **Integrations:** first Health Connect availability and permissions; future adapters only after their capabilities are verified.
+
+Use Kotlin coroutines and Flow for asynchronous reads. Hilt provides dependency injection. Avoid a multi-module design until justified.
+
+## Data flow
+Source adapter → source-specific mapping → canonical records with provenance → Room → repositories → ViewModels → UI.
+
+Future unified activity references one or more original recordings. Never destroy raw source data during merging. Prefer stable identifiers and documented duplicate rules. Future sync stores source-specific cursors and supports re-import.
+
+## Privacy and reliability
+Local-first. No mandatory external login or backend. Minimum necessary permissions. Handle missing/revoked access, partial measurements, stale data and errors explicitly. Demo data is isolated and visibly identified.
+
+## v0.1 boundaries
+No production data synchronization, session matching, elaborate analytics, BLE stack or undocumented Bosch access.
