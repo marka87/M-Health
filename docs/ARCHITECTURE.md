@@ -21,3 +21,7 @@ Local-first. No mandatory external login or backend. Minimum necessary permissio
 
 ## v0.1 boundaries
 No production data synchronization, session matching, elaborate analytics, BLE stack or undocumented Bosch access.
+
+## v0.2 foreground import
+
+AppViewModel starts one manual run for the granted streams and reports failures independently. Repository checks demo mode before starting each stream. ConnectStream maps Android records into replacements. The domain synchronization loop coordinates pagination and cursor recovery. RoomStream applies ordered changes and commits each page with its next cursor in one Room transaction. The UI observes bounded queries and completion timestamps via Flow. Demo mode switches off those subscriptions. No scheduled jobs or writes to Health Connect.

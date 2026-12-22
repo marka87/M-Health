@@ -11,13 +11,13 @@ import javax.inject.Inject
 
 data class ScreenState(
     val settings: Settings = Settings(),
-    val latest: HealthMeasurement? = null,
+    val dashboard: Dashboard = Dashboard(),
     val loading: Boolean = true,
     val error: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun displayState(settings: Flow<Settings>, latest: () -> Flow<HealthMeasurement?>) =
+fun displayState(settings: Flow<Settings>, latest: () -> Flow<Dashboard>) =
     settings.flatMapLatest { prefs ->
         if (prefs.demo) flowOf(ScreenState(prefs, loading = false))
         else latest().map { ScreenState(prefs, it, loading = false) }
@@ -33,19 +33,43 @@ class AppViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state = refresh.flatMapLatest {
-        displayState(repository.settings, repository::latest)
+        displayState(repository.settings, repository::dashboard)
             .catch { emit(ScreenState(loading = false, error = true)) }
     }.combine(saveFailed) { state, failed -> if (failed) state.copy(error = true) else state }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ScreenState())
 
-    private val status = MutableStateFlow(Access.CHECKING)
+    private val status = MutableStateFlow(Availability(Access.CHECKING))
     val access = status.asStateFlow()
     private var check: Job? = null
 
     fun checkAccess() {
         check?.cancel()
-        status.value = Access.CHECKING
+        status.value = Availability(Access.CHECKING)
         check = viewModelScope.launch { status.value = connect.check() }
+    }
+
+    private val progress = MutableStateFlow(ImportStatus())
+    val sync = progress.asStateFlow()
+
+    fun syncNow() {
+        val allowed = status.value.allowed
+        if (allowed.isEmpty() || progress.value.running || state.value.settings.demo) return
+        progress.value = ImportStatus(running = true)
+        viewModelScope.launch {
+            val failures = mutableListOf<String>()
+            for (stream in allowed) {
+                try {
+                    withContext(Dispatchers.IO) { repository.importStream(stream, connect.remote(stream)) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failures.add(stream.label)
+                }
+            }
+            progress.value = ImportStatus(message = if (failures.isEmpty()) "Aktualisierung abgeschlossen."
+                else "Import unvollständig: ${failures.joinToString()}. Zugriff prüfen und erneut versuchen.")
+            checkAccess()
+        }
     }
 
     fun retry() {
@@ -66,3 +90,5 @@ class AppViewModel @Inject constructor(
         }
     }
 }
+
+data class ImportStatus(val running: Boolean = false, val message: String? = null)

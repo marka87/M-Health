@@ -1,6 +1,6 @@
 # M-Health — Project specification
 
-Status: v0.1 foundation implemented, device verification pending
+Status: v0.2 read-only import implemented, device verification pending
 Target: Native Android, local-first, manufacturer-independent wellness and sports analytics.
 
 ## Vision
@@ -14,6 +14,10 @@ Collect and analyze health, fitness and bicycle data from multiple existing appl
 - No required accounts, cloud, subscription, AI or online connection.
 - Light/dark and responsive UI, meaningful category accents; no generic blue/turquoise gradients.
 - Wellness/sport scope only; no medical diagnoses.
+
+## Version 0.2 scope
+
+Manual Health Connect import for steps, heart rate, sleep and exercise with per-type access, incremental updates, source attribution and last successful sync. German UI, local history and isolated demo. No background sync or cross-source matching. See docs/DATA_MODEL.md for retention and identity.
 
 ## Version 0.1 scope
 1. Compilable Android project, simple single-app-module structure and navigation.

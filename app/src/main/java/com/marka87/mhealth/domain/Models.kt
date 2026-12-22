@@ -3,7 +3,7 @@ package com.marka87.mhealth.domain
 enum class SourceKind(val label: String) {
     HEALTH_CONNECT("Health Connect"), HUAWEI_HEALTH("Huawei Health"),
     SAMSUNG_HEALTH("Samsung Health"), BOSCH_EBIKE("Bosch eBike"),
-    FIT("FIT"), GPX("GPX"), TCX("TCX"), BLUETOOTH("Bluetooth"), MANUAL("Manual entry")
+    FIT("FIT"), GPX("GPX"), TCX("TCX"), BLUETOOTH("Bluetooth"), MANUAL("Manuelle Eingabe")
 }
 
 enum class Access { CHECKING, UNSUPPORTED, INSTALL_OR_UPDATE, NO_ACCESS, GRANTED, ERROR, PLANNED }
