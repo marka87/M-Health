@@ -1,6 +1,6 @@
 # M-Health — Project specification
 
-Status: Planning / v0.1 not implemented  
+Status: v0.1 foundation implemented, device verification pending
 Target: Native Android, local-first, manufacturer-independent wellness and sports analytics.
 
 ## Vision
