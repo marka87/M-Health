@@ -51,6 +51,28 @@ class AppViewModel @Inject constructor(
     private val progress = MutableStateFlow(ImportStatus())
     val sync = progress.asStateFlow()
 
+    fun importHuawei(files: List<android.net.Uri>) {
+        if (files.isEmpty() || progress.value.running || state.value.settings.demo) return
+        progress.value = ImportStatus(running = true, huawei = true)
+        viewModelScope.launch {
+            var count = 0
+            var failed = 0
+            for (file in files) {
+                try {
+                    val rows = withContext(Dispatchers.IO) { repository.importHuawei(file) }
+                    if (rows == 0) failed++ else count += rows
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    failed++
+                }
+            }
+            val message = "Verarbeitete Einträge: $count." + if (failed == 0) "" else
+                " $failed Datei(en) ohne passende Daten oder nicht lesbar. Bitte ZIP entpacken und einzelne JSON-Dateien auswählen."
+            progress.value = ImportStatus(message = message, huawei = true)
+        }
+    }
+
     fun syncNow() {
         val allowed = status.value.allowed
         if (allowed.isEmpty() || progress.value.running || state.value.settings.demo) return
@@ -91,4 +113,4 @@ class AppViewModel @Inject constructor(
     }
 }
 
-data class ImportStatus(val running: Boolean = false, val message: String? = null)
+data class ImportStatus(val running: Boolean = false, val message: String? = null, val huawei: Boolean = false)

@@ -15,3 +15,9 @@ German UI, per-type read permissions, foreground refresh, independent cursors an
 A fresh snapshot covers up to 29 days. An expired token triggers replacement of that stream including older cached records. Interrupted imports can show partial results. Individual intervals are not daily aggregates. Health Connect must contain records from writing apps.
 
 Test installation over v0.1 on API 29–33 and 34+. Check partial grants, repeat refresh, source corrections and deletions, revocation, offline restart, demo isolation and the three instrumentation tests. Then begin v0.3 health and sleep views with documented aggregation rules.
+
+## v0.2.1 · Huawei Health manual file import
+
+The user confirmed v0.2 Health Connect import on their device. v0.2.1 adds a separate local JSON and ZIP reader. No live Huawei connection. The official SDK repository returned HTTP 403 and no Huawei app configuration was available.
+
+Clean debug and Android test builds succeeded. 17 JVM tests passed with no skips including six synthetic Huawei tests. SQLite smoke test of generated migration SQL retained a v2 cursor. Debug signing certificate matches v0.2. No device was attached for Android tests. Next verify file selection, actual watch export compatibility, repeat imports and source isolation on the phone.

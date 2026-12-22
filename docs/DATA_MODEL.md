@@ -31,3 +31,7 @@ The additive migration preserves v1 tables. ImportRow holds a Health Connect pro
 Steps retain interval and count. Heart rate uses individual sample timestamps and bpm without assuming a sample zone. Sleep and exercise retain session boundaries, offsets and optional titles. Exercise retains its original type. Stages, routes, notes and exercise segments are outside this projection. All rows retain the origin package and import time.
 
 CursorRow stores one changes token and successful completion time per stream. Initial load captures a token before reading 29 days in pages of 100 records. Each page commits independently, so interrupted snapshots may show partial data. Repeat imports replace matching keys. Token expiry rebuilds the affected stream from the same window and prunes earlier generations only after all snapshot pages succeed. This can remove older cached history. Changes are replayed from the captured token. Only the last change page records a successful completion. Revocation leaves cached entries intact.
+
+## Room v3
+
+An additive migration creates HuaweiRow, isolated from Health Connect cursor resets and deletion events. Each row embeds a Reading. A stable Huawei recordId or fallback key based on metric or sport and interval controls upsert within each stream. Identical fallback keys coalesce. No cross-provider matching or automatic deletion. Huawei sport codes use their own labels. The overview shows the latest row per source and stream, details up to ten each.

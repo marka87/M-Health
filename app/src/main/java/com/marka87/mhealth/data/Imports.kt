@@ -11,8 +11,19 @@ data class ImportRow(@Embedded val reading: Reading, val generation: String)
 @Entity
 data class CursorRow(@PrimaryKey val stream: Stream, val token: String, val completedAt: Long?)
 
+@Entity(primaryKeys = ["stream", "externalId", "sample"], indices = [Index("stream", "start")])
+data class HuaweiRow(@Embedded val reading: Reading)
+
 @Dao
 interface ImportDao {
+    @Upsert suspend fun saveHuawei(rows: List<HuaweiRow>)
+
+    @Query("SELECT * FROM HuaweiRow WHERE stream = :stream ORDER BY start DESC, externalId LIMIT 10")
+    fun huawei(stream: Stream): Flow<List<HuaweiRow>>
+
+    @Query("SELECT MAX(importedAt) FROM HuaweiRow")
+    fun lastHuawei(): Flow<Long?>
+
     @Query("SELECT * FROM ImportRow WHERE stream = :stream ORDER BY start DESC, externalId, sample LIMIT 10")
     fun recent(stream: Stream): Flow<List<ImportRow>>
 

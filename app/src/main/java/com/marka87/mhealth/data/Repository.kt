@@ -1,6 +1,8 @@
 package com.marka87.mhealth.data
 
 import android.content.Context
+import android.net.Uri
+import androidx.room.withTransaction
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -17,13 +19,16 @@ private val demoKey = booleanPreferencesKey("demo")
 
 data class Dashboard(
     val recent: Map<Stream, List<Reading>> = emptyMap(),
-    val completed: Map<Stream, Long?> = emptyMap()
+    val completed: Map<Stream, Long?> = emptyMap(),
+    val huawei: Map<Stream, List<Reading>> = emptyMap(),
+    val lastHuawei: Long? = null
 )
 
 class Repository @Inject constructor(
     @ApplicationContext context: Context,
     private val database: HealthDatabase
 ) {
+    private val resolver = context.contentResolver
     private val store = context.settings
     val settings = store.data.map { preferences ->
         Settings(Theme.entries.find { it.name == preferences[themeKey] } ?: Theme.SYSTEM,
@@ -35,8 +40,33 @@ class Repository @Inject constructor(
         val recent = combine(Stream.entries.map { stream ->
             dao.recent(stream).map { rows -> stream to rows.map { it.reading } }
         }) { entries: Array<Pair<Stream, List<Reading>>> -> entries.associate { it } }
-        return recent.combine(dao.cursors()) { readings, cursors ->
-            Dashboard(readings, cursors.associate { it.stream to it.completedAt })
+        val huawei = combine(Stream.entries.map { stream ->
+            dao.huawei(stream).map { rows -> stream to rows.map { it.reading } }
+        }) { entries: Array<Pair<Stream, List<Reading>>> -> entries.associate { it } }
+        return combine(recent, dao.cursors(), huawei, dao.lastHuawei()) { readings, cursors, watch, last ->
+            Dashboard(readings, cursors.associate { it.stream to it.completedAt }, watch, last)
+        }
+    }
+
+    suspend fun importHuawei(uri: Uri): Int {
+        check(!settings.first().demo)
+        require(uri.scheme == "content")
+        val now = System.currentTimeMillis()
+        return requireNotNull(resolver.openInputStream(uri)).use { input ->
+            database.withTransaction {
+                val batch = mutableListOf<HuaweiRow>()
+                var count = 0
+                readHuawei(input, now) {
+                    batch.add(HuaweiRow(it))
+                    count++
+                    if (batch.size == 500) {
+                        database.imports().saveHuawei(batch)
+                        batch.clear()
+                    }
+                }
+                if (batch.isNotEmpty()) database.imports().saveHuawei(batch)
+                count
+            }
         }
     }
 
