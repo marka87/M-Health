@@ -13,6 +13,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import com.marka87.mhealth.data.Theme
+import com.marka87.mhealth.data.exerciseLabel
+import com.marka87.mhealth.domain.*
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun HealthTheme(theme: Theme, content: @Composable () -> Unit) {
@@ -32,14 +38,14 @@ fun HealthTheme(theme: Theme, content: @Composable () -> Unit) {
 }
 
 private enum class Page(val title: String, val empty: String = "", val example: String = "") {
-    Overview("Overview", "No measurements yet", "6,480 steps"),
-    Health("Health", "No health measurements", "Steps · 6,480"),
-    Sleep("Sleep", "No sleep records", "Last night · 7 h 25 min"),
-    Activities("Activities", "No activities recorded", "Morning walk · 35 min"),
-    Cycling("Cycling", "No bicycle rides", "River trail · 18 km"),
-    Trends("Trends", "Trends are planned for a later version", "Weekly steps · 42,700"),
-    Insights("Insights", "Insights are planned for a later version", "Most frequent activity · Walking"),
-    Sources("Data Sources"), Settings("Settings")
+    Overview("Übersicht", "Noch keine Messungen", "6.480 Schritte"),
+    Health("Gesundheit", "Noch keine Messungen", "Puls · 72 bpm"),
+    Sleep("Schlaf", "Keine Schlafdaten", "Letzte Nacht · 7 h 25 min"),
+    Activities("Aktivitäten", "Keine Aktivitäten", "Spaziergang · 35 min"),
+    Cycling("Radfahren", "Die Radübersicht folgt später", "Flussweg · 18 km"),
+    Trends("Trends", "Trends folgen später", "Diese Woche · 42.700 Schritte"),
+    Insights("Einblicke", "Auswertungen folgen später", "Häufigste Aktivität · Gehen"),
+    Sources("Datenquellen"), Settings("Einstellungen")
 }
 
 @Composable
@@ -76,13 +82,13 @@ fun Home(state: ScreenState, model: AppViewModel) {
                 Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (!wide) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { scope.launch { drawer.open() } }) { Text("☰  Menu") }
+                            TextButton(onClick = { scope.launch { drawer.open() } }) { Text("☰  Menü") }
                             Text("M-Health", style = MaterialTheme.typography.titleMedium)
                         }
                     }
                     if (state.settings.demo) {
                         Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
-                            Text("DEMO MODE · Fictional examples", Modifier.fillMaxWidth().padding(12.dp))
+                            Text("DEMO · Fiktive Daten", Modifier.fillMaxWidth().padding(12.dp))
                         }
                     }
                     NavHost(nav, Page.Overview.name, Modifier.widthIn(max = 720.dp).fillMaxSize()) {
@@ -96,30 +102,16 @@ fun Home(state: ScreenState, model: AppViewModel) {
                                     when {
                                         state.loading -> CircularProgressIndicator()
                                         state.error -> {
-                                            Text("Local storage unavailable. Check available space and retry.")
-                                            Button(onClick = model::retry) { Text("Retry") }
+                                            Text("Lokaler Speicher nicht verfügbar. Bitte Speicherplatz prüfen.")
+                                            Button(onClick = model::retry) { Text("Erneut versuchen") }
                                         }
                                         page == Page.Settings -> Preferences(state, model)
-                                        page == Page.Sources -> Sources(model)
+                                        page == Page.Sources -> Sources(model, state)
                                         else -> {
-                                            val latest = state.latest?.takeIf {
-                                                page == Page.Health || page == Page.Overview
-                                            }
-                                            val text = when {
-                                                state.settings.demo -> "Example · ${page.example}"
-                                                latest != null -> "${latest.metric} · ${latest.value ?: "Unknown"} ${latest.unit.orEmpty()}"
-                                                else -> page.empty
-                                            }
-                                            Card(Modifier.fillMaxWidth()) {
-                                                Text(text, Modifier.padding(24.dp),
-                                                    color = if (page in listOf(Page.Activities, Page.Cycling))
-                                                        MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                                                    style = MaterialTheme.typography.titleLarge)
-                                            }
-                                            Text("Version 0.1 checks access only. Data import and analysis are unavailable.")
-                                            Button(onClick = { go(Page.Sources) }) { Text("Check data sources") }
+                                            Readings(page, state)
+                                            Button(onClick = { go(Page.Sources) }) { Text("Datenquellen und Import") }
                                             TextButton(onClick = { go(Page.Settings) }) {
-                                                Text(if (state.settings.demo) "Manage demo mode" else "Explore demo mode")
+                                                Text(if (state.settings.demo) "Demo verwalten" else "Demo ausprobieren")
                                             }
                                         }
                                     }
@@ -140,16 +132,59 @@ fun Home(state: ScreenState, model: AppViewModel) {
 
 @Composable
 private fun Preferences(state: ScreenState, model: AppViewModel) {
-    Text("Appearance", style = MaterialTheme.typography.titleMedium)
+    Text("Darstellung", style = MaterialTheme.typography.titleMedium)
     Theme.entries.forEach { theme ->
         Row(Modifier.fillMaxWidth().selectable(state.settings.theme == theme, role = Role.RadioButton) { model.theme(theme) },
             verticalAlignment = Alignment.CenterVertically) {
             RadioButton(state.settings.theme == theme, onClick = null)
-            Text(theme.name.lowercase().replaceFirstChar { it.uppercase() })
+            Text(when (theme) { Theme.SYSTEM -> "System"; Theme.LIGHT -> "Hell"; Theme.DARK -> "Dunkel" })
         }
     }
     HorizontalDivider()
-    Text("Demo mode", style = MaterialTheme.typography.titleMedium)
-    Text("Replace local views with fictional examples. No examples are saved to the database. Permission status stays real.")
-    Switch(state.settings.demo, onCheckedChange = { model.demo(it) })
+    Text("Demomodus", style = MaterialTheme.typography.titleMedium)
+    Text("Zeigt erfundene Beispiele. Der Import ist pausiert, Berechtigungen bleiben echt.")
+    Switch(state.settings.demo, onCheckedChange = { model.demo(it) },
+        enabled = !model.sync.collectAsStateWithLifecycle().value.running)
+}
+
+private val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm:ss")
+fun timestamp(ms: Long) = formatter.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
+
+@Composable
+private fun Readings(page: Page, state: ScreenState) {
+    if (state.settings.demo) {
+        Text("Beispiel · ${page.example}", style = MaterialTheme.typography.titleLarge)
+        return
+    }
+    val streams = when (page) {
+        Page.Overview -> Stream.entries
+        Page.Health -> listOf(Stream.STEPS, Stream.PULSE)
+        Page.Sleep -> listOf(Stream.SLEEP)
+        Page.Activities -> listOf(Stream.EXERCISE)
+        else -> emptyList()
+    }
+    if (streams.isEmpty()) Text(page.empty)
+    else Text("Health Connect · Letzte lokale Einträge in Gerätezeit. Schritte pro Intervall, keine Tagessummen.")
+    for (stream in streams) {
+        val records = state.dashboard.recent[stream].orEmpty()
+        Text(stream.label, style = MaterialTheme.typography.titleLarge)
+        if (records.isEmpty()) Text("Noch keine Einträge importiert")
+        for (row in records.take(if (page == Page.Overview) 1 else 10)) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val label = when (stream) {
+                        Stream.STEPS -> "${row.value} Schritte"
+                        Stream.PULSE -> "${row.value} bpm"
+                        Stream.SLEEP -> row.title ?: "Schlafprotokoll"
+                        Stream.EXERCISE -> row.title?.takeIf { it.isNotBlank() } ?: exerciseLabel(row.exerciseType)
+                    }
+                    Text(label, style = MaterialTheme.typography.titleMedium,
+                        color = if (stream == Stream.EXERCISE) MaterialTheme.colorScheme.tertiary
+                            else MaterialTheme.colorScheme.primary)
+                    Text(timestamp(row.start) + if (row.start == row.end) "" else " bis ${timestamp(row.end)}")
+                    Text(row.originPackage, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
 }

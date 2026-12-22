@@ -15,28 +15,30 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.marka87.mhealth.data.PROVIDER
-import com.marka87.mhealth.data.readSteps
+import com.marka87.mhealth.data.permission
 import com.marka87.mhealth.domain.*
 
-private const val NOTICE = "M-Health requests read access to steps to check permission status. " +
-    "Version 0.1 does not read or upload step records. Preferences stay on this device. " +
-    "You can revoke access in Health Connect."
+private const val NOTICE = "M-Health liest auf Wunsch Schritte, Herzfrequenz, Schlaf und Aktivitäten. " +
+    "Die Daten bleiben lokal. Ein Widerruf in Health Connect stoppt neue Zugriffe. " +
+    "Gespeicherte Einträge bleiben sichtbar. Zum Löschen die App-Daten in Android löschen."
 
 @Composable
 fun Privacy(close: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            Text("M-Health privacy", style = MaterialTheme.typography.headlineMedium)
+            Text("M-Health · Datenschutz", style = MaterialTheme.typography.headlineMedium)
             Text(NOTICE, Modifier.padding(vertical = 16.dp))
-            Button(onClick = close) { Text("Close") }
+            Button(onClick = close) { Text("Schließen") }
         }
     }
 }
 
 @Composable
-fun Sources(model: AppViewModel) {
+fun Sources(model: AppViewModel, state: ScreenState) {
     val context = LocalContext.current
-    val access by model.access.collectAsStateWithLifecycle()
+    val availability by model.access.collectAsStateWithLifecycle()
+    val access = availability.access
+    val progress by model.sync.collectAsStateWithLifecycle()
     var launchFailed by remember { mutableStateOf(false) }
     val request = rememberLauncherForActivityResult(
         PermissionController.createRequestPermissionResultContract()
@@ -46,45 +48,64 @@ fun Sources(model: AppViewModel) {
         launchFailed = runCatching { action() }.isFailure
     }
 
-    Text("Live permission status · No synchronization", style = MaterialTheme.typography.titleMedium)
+    Text("Berechtigungen und manueller Import", style = MaterialTheme.typography.titleMedium)
     sources(access).forEach { source ->
         if (source.supportsPermissionCheck) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(source.name, style = MaterialTheme.typography.titleLarge)
                     Text(when (source.access) {
-                        Access.CHECKING -> "Checking availability…"
-                        Access.UNSUPPORTED -> "Unavailable on this device or profile"
-                        Access.INSTALL_OR_UPDATE -> "Installation or update required"
-                        Access.NO_ACCESS -> "Step access not granted"
-                        Access.GRANTED -> "Step read permission granted"
-                        Access.ERROR -> "Unable to check access"
-                        Access.PLANNED -> "Planned"
+                        Access.CHECKING -> "Verfügbarkeit wird geprüft …"
+                        Access.UNSUPPORTED -> "Auf diesem Gerät oder Profil nicht verfügbar"
+                        Access.INSTALL_OR_UPDATE -> "Installation oder Aktualisierung erforderlich"
+                        Access.NO_ACCESS -> "Noch keine Leserechte"
+                        Access.GRANTED -> "Freigegeben: ${availability.allowed.size} von 4"
+                        Access.ERROR -> "Prüfung fehlgeschlagen"
+                        Access.PLANNED -> "Geplant"
                     })
                     Text(NOTICE)
-                    if (access == Access.NO_ACCESS) {
-                        Button(onClick = { launch { request.launch(readSteps) } }) { Text("Request step access") }
+                    if (state.settings.demo) {
+                        Text("Im Demomodus ist der Import deaktiviert.")
+                    } else {
+                        Text("Beim ersten Import laden wir bis zu 29 Tage. Nach längerer Pause kann ein Neuimport nötig sein. Dabei entfallen ältere lokale Einträge des jeweiligen Typs.")
+                        for (stream in Stream.entries) {
+                            HorizontalDivider()
+                            Text(stream.label, style = MaterialTheme.typography.titleMedium)
+                            val last = state.dashboard.completed[stream]?.let(::timestamp) ?: "–"
+                            Text("Letzter erfolgreicher Abgleich: $last")
+                            if (stream in availability.allowed) {
+                                Text("Lesen erlaubt")
+                            } else if (access == Access.GRANTED || access == Access.NO_ACCESS) {
+                                OutlinedButton(onClick = { launch { request.launch(setOf(stream.permission)) } },
+                                    enabled = !progress.running) { Text("${stream.label} freigeben") }
+                            }
+                        }
+                        Button(onClick = model::syncNow,
+                            enabled = !progress.running && availability.allowed.isNotEmpty()) {
+                            Text(if (progress.running) "Import läuft …" else "Jetzt aktualisieren")
+                        }
+                        progress.message?.let { Text(it) }
                     }
                     if (access == Access.GRANTED || access == Access.NO_ACCESS) {
                         OutlinedButton(onClick = {
                             launch { context.startActivity(Intent(HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS)) }
-                        }) { Text("Manage permissions") }
+                        }) { Text("Berechtigungen verwalten") }
                     }
                     if (access == Access.INSTALL_OR_UPDATE) {
                         Button(onClick = {
                             launch { context.startActivity(Intent(Intent.ACTION_VIEW,
                                 Uri.parse("market://details?id=$PROVIDER"))) }
-                        }) { Text("Open Play Store") }
+                        }) { Text("Play Store öffnen") }
                     }
-                    if (launchFailed) Text("Could not open this action. Check Health Connect in Android settings.",
+                    if (launchFailed) Text("Aktion nicht verfügbar. Bitte Android-Einstellungen prüfen.",
                         color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { launchFailed = false; model.checkAccess() }) { Text("Check again") }
+                    TextButton(onClick = { launchFailed = false; model.checkAccess() }) { Text("Erneut prüfen") }
                 }
             }
         } else {
             Text(source.name, style = MaterialTheme.typography.titleMedium)
-            Text(if (source.kind == SourceKind.BOSCH_EBIKE) "Research only · Unavailable"
-                else "Planned · Unavailable")
+            Text(if (source.kind == SourceKind.BOSCH_EBIKE) "In Prüfung · Nicht verfügbar"
+                else "Geplant · Nicht verfügbar")
             HorizontalDivider()
         }
     }

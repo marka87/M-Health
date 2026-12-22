@@ -15,8 +15,8 @@ All milestones beyond v0.1 are provisional and depend on access to real data for
 | 0.9 | Trends and reproducible sports statistics |
 | 1.0 | Stability, migration, privacy and usability release criteria |
 
-## Current milestone: 0.1
-See [PROJECT.md](../PROJECT.md) for precise acceptance criteria. No features marked delivered until tested.
+## Current milestone: 0.2
+Read-only import is awaiting device testing. See [development status](DEVELOPMENT_STATUS.md).
 
 ## Next planned milestone
-0.2 Health Connect verified read-only synchronization of a small subset of records with provenance, cursor/idempotence and clear permission handling.
+0.3 Health and sleep views with descriptive statistics after validating import on devices.

@@ -1,10 +1,10 @@
 # Data sources and verified status
 
-Health Connect availability and step read permission handling are implemented. Device behavior remains unverified. No provider data is imported. The information below is intent, not a compatibility guarantee.
+Health Connect read-only import is implemented. Device behavior remains unverified. The information below is intent, not a compatibility guarantee.
 
-| Source | Intended path | v0.1 | Notes |
+| Source | Intended path | v0.2 | Notes |
 | --- | --- | --- | --- |
-| Health Connect | Official Android APIs | Availability + permission adapter only | Actual data reads planned for v0.2; access/data types vary by provider and OS |
+| Health Connect | Official Android APIs | Manual reads of steps, heart rate samples, sleep and exercise sessions | Independent permissions. Data availability varies by provider and OS |
 | Huawei Health | Health Connect where exported/available, or supported export | Planned | Verify actual device/app data sharing |
 | Samsung Health | Health Connect where available | Planned | Verify data types and permissions |
 | Bosch eBike systems / Flow | Only officially accessible APIs or files | Research only | Do not invent Bosch API endpoints or imply live telemetry |

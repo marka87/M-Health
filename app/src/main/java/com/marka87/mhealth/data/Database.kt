@@ -67,9 +67,11 @@ interface HealthDao {
 
 @Database(
     entities = [SourceRow::class, MeasurementRow::class, ActivityRow::class,
-        RecordingRow::class, BicycleRow::class],
-    version = 1
+        RecordingRow::class, BicycleRow::class, ImportRow::class, CursorRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)]
 )
 abstract class HealthDatabase : RoomDatabase() {
     abstract fun health(): HealthDao
+    abstract fun imports(): ImportDao
 }

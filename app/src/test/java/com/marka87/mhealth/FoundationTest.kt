@@ -42,12 +42,13 @@ class FoundationTest {
     @Test fun demoNeverQueriesRealStorage() = runBlocking {
         val state = displayState(flowOf(Settings(demo = true))) { error("Opened real data") }.first()
         assertTrue(state.settings.demo)
-        assertNull(state.latest)
+        assertTrue(state.dashboard.recent.isEmpty())
     }
 
     @Test fun defaultModeShowsOnlyStoredRecords() = runBlocking {
-        val state = displayState(flowOf(Settings())) { flowOf(measurement.toDomain()) }.first()
+        val stored = Dashboard(completed = mapOf(Stream.STEPS to 123L))
+        val state = displayState(flowOf(Settings())) { flowOf(stored) }.first()
         assertFalse(state.settings.demo)
-        assertEquals(measurement.toDomain(), state.latest)
+        assertEquals(stored, state.dashboard)
     }
 }
